@@ -19,14 +19,21 @@ export async function GET(request: Request) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
-  // Valgfritt token for å hindre misbruk. Hvis KEEP_ALIVE_TOKEN er satt,
-  // må forespørselen inkludere det samme tokenet (query string eller header).
-  const expectedToken = process.env.KEEP_ALIVE_TOKEN
-  if (expectedToken) {
+  // Vercel Cron sender automatisk `Authorization: Bearer <CRON_SECRET>`
+  // hvis miljøvariabelen CRON_SECRET er satt. Vi godtar også det egne
+  // KEEP_ALIVE_TOKEN for manuell testing.
+  const cronSecret = process.env.CRON_SECRET
+  const keepAliveToken = process.env.KEEP_ALIVE_TOKEN
+  const authHeader = request.headers.get("authorization") ?? ""
+  const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null
+
+  if (cronSecret || keepAliveToken) {
     const url = new URL(request.url)
-    const token =
-      url.searchParams.get("token") || request.headers.get("x-keep-alive-token")
-    if (token !== expectedToken) {
+    const token = url.searchParams.get("token") || request.headers.get("x-keep-alive-token")
+    const valid =
+      (cronSecret && bearer === cronSecret) ||
+      (keepAliveToken && token === keepAliveToken)
+    if (!valid) {
       return NextResponse.json({ ok: false, feil: "Uautorisert." }, { status: 401 })
     }
   }

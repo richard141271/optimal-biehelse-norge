@@ -1,7 +1,7 @@
 {
   "crons": [
     {
-      "path": "/api/keep-alive?token=a0ae6c7ddc813a1b86e71de7c8eaa6a1b2337da1e53fb9b79a0a8afe803bb43b",
+      "path": "/api/keep-alive",
       "schedule": "*/10 * * * *"
     }
   ]
