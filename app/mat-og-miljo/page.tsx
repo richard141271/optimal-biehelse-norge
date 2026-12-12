@@ -50,6 +50,42 @@ export default function MatOgMiljoPage() {
           />
         </section>
 
+        {/* GALLERY - REAL PHOTOS FROM THE PROJECT */}
+        <section className="space-y-4">
+          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            📸 Fra prosjektet
+          </h2>
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="overflow-hidden rounded-2xl border shadow-lg">
+              <Image
+                src="/IMG_97981.jpg"
+                alt="Informasjonsskilt: Bier og Natur – Sammen skaper vi liv"
+                width={800}
+                height={1000}
+                className="h-full w-full object-cover"
+              />
+            </div>
+            <div className="overflow-hidden rounded-2xl border shadow-lg">
+              <Image
+                src="/IMG_98071.jpg"
+                alt="Pollinatorbedet i utvikling"
+                width={800}
+                height={1000}
+                className="h-full w-full object-cover"
+              />
+            </div>
+            <div className="overflow-hidden rounded-2xl border shadow-lg">
+              <Image
+                src="/IMG_98121.jpg"
+                alt="Blomster og pollinatorer"
+                width={800}
+                height={1000}
+                className="h-full w-full object-cover"
+              />
+            </div>
+          </div>
+        </section>
+
         {/* CONTENT */}
         <section className="rounded-3xl border bg-card p-6 text-sm leading-relaxed text-muted-foreground sm:p-10 sm:text-base">
           <div className="space-y-6">
