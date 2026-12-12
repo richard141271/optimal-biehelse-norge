@@ -2,8 +2,6 @@ import { NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 
 export const dynamic = "force-dynamic"
-// Hindre caching av svar, slik at cron alltid får en fersk ping.
-export const revalidate = 0
 
 /**
  * Keep-alive mot Supabase.
