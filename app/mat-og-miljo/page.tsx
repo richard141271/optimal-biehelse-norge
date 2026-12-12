@@ -55,7 +55,25 @@ export default function MatOgMiljoPage() {
           <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
             📸 Fra prosjektet
           </h2>
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="overflow-hidden rounded-2xl border shadow-lg">
+              <Image
+                src="/IMG_4781.JPG"
+                alt="Pollinatorbedet ved Fredriksten Festning Camping – oversikt"
+                width={1200}
+                height={900}
+                className="h-full w-full object-cover"
+              />
+            </div>
+            <div className="overflow-hidden rounded-2xl border shadow-lg">
+              <Image
+                src="/IMG_4782.JPG"
+                alt="Pollinatorbedet med nyplanter og informasjonsskilt"
+                width={1200}
+                height={900}
+                className="h-full w-full object-cover"
+              />
+            </div>
             <div className="overflow-hidden rounded-2xl border shadow-lg">
               <Image
                 src="/IMG_97981.jpg"
@@ -69,15 +87,6 @@ export default function MatOgMiljoPage() {
               <Image
                 src="/IMG_98071.jpg"
                 alt="Pollinatorbedet i utvikling"
-                width={800}
-                height={1000}
-                className="h-full w-full object-cover"
-              />
-            </div>
-            <div className="overflow-hidden rounded-2xl border shadow-lg">
-              <Image
-                src="/IMG_98121.jpg"
-                alt="Blomster og pollinatorer"
                 width={800}
                 height={1000}
                 className="h-full w-full object-cover"
