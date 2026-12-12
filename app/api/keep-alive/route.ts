@@ -6,87 +6,54 @@ export const dynamic = "force-dynamic"
 /**
  * Keep-alive mot Supabase.
  *
- * Gjør en lett spørring mot databasen for å holde tilkoblingen varm
- * (spesielt nyttig for å unngå at Supabase-instansen går i dvale på
- * gratisplanen). Kan kalles av en cron-jobb (f.eks. Vercel Cron)
- * hvert 5.–10. minutt.
+ * Supabase sitt gratisprosjekt pauses automatisk etter ~7 dager uten
+ * databaseaktivitet. Denne ruta gjør ett lett SELECT for å holde
+ * instansen varm. Kalles av Vercel Cron to ganger i døgnet (06:00 og 18:00).
  *
- * Eksportert kun for testing.
+ * På Vercel Hobby er grensen 1 kjøring/dag per cron-jobb, så vi bruker
+ * to identiske jobber på ulike tider for å få 2 treff i døgnet.
  */
 export async function GET(request: Request) {
+  const cronSecret = process.env.CRON_SECRET
+
+  if (cronSecret && request.headers.get("authorization") !== `Bearer ${cronSecret}`) {
+    return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 })
+  }
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
-  // Vercel Cron sender automatisk `Authorization: Bearer <CRON_SECRET>`
-  // hvis miljøvariabelen CRON_SECRET er satt. Vi godtar også det egne
-  // KEEP_ALIVE_TOKEN for manuell testing.
-  const cronSecret = process.env.CRON_SECRET
-  const keepAliveToken = process.env.KEEP_ALIVE_TOKEN
-  const authHeader = request.headers.get("authorization") ?? ""
-  const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null
-
-  if (cronSecret || keepAliveToken) {
-    const url = new URL(request.url)
-    const token = url.searchParams.get("token") || request.headers.get("x-keep-alive-token")
-    const valid =
-      (cronSecret && bearer === cronSecret) ||
-      (keepAliveToken && token === keepAliveToken)
-    if (!valid) {
-      return NextResponse.json({ ok: false, feil: "Uautorisert." }, { status: 401 })
-    }
-  }
-
   if (!supabaseUrl || !serviceRoleKey) {
     return NextResponse.json(
-      { ok: false, feil: "Supabase er ikke konfigurert." },
+      { ok: false, error: "Supabase er ikke konfigurert." },
       { status: 500 }
     )
   }
-
-  const start = Date.now()
 
   try {
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false },
     })
 
-    // Lett spørring som holder tilkoblingen varm. `head: true` returnerer
+    // Lett spørring mot en tabell som finnes. `head: true` returnerer
     // ingen rader, bare metadata – svært billig.
     const { error } = await admin
       .from("medlemmer")
-      .select("id", { head: true, count: "exact" })
+      .select("id", { head: true })
       .limit(1)
 
     if (error) {
-      // En PostgREST/relasjonsfeil betyr fortsatt at tilkoblingen lever.
-      // Vi logger den, men svarer OK så lenge det ikke er en nettverksfeil.
-      const isConnectionError =
-        /fetch|ECONN|ETIMEDOUT|socket|hang up|network/i.test(String(error.message ?? ""))
-      if (isConnectionError) {
-        return NextResponse.json(
-          { ok: false, feil: "Tilkoblingsfeil mot Supabase.", detalj: error.message },
-          { status: 503 }
-        )
-      }
+      return NextResponse.json({ ok: false, error: error.message }, { status: 500 })
     }
 
-    const elapsed = Date.now() - start
     return NextResponse.json({
       ok: true,
-      melding: "Supabase er tilkoblet.",
-      tid_ms: elapsed,
-      tidspunkt: new Date().toISOString(),
+      checkedAt: new Date().toISOString(),
     })
-  } catch (err) {
-    const elapsed = Date.now() - start
+  } catch {
     return NextResponse.json(
-      {
-        ok: false,
-        feil: "Ukjent feil mot Supabase.",
-        detalj: err instanceof Error ? err.message : String(err),
-        tid_ms: elapsed,
-      },
-      { status: 503 }
+      { ok: false, error: "Kunne ikke kontakte Supabase" },
+      { status: 500 }
     )
   }
 }
