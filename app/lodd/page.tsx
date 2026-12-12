@@ -236,7 +236,7 @@ export default function LoddPage() {
             aktivtLotteri ? (
               <section className="grid gap-6 lg:grid-cols-2">
                 <div className="space-y-6">
-                  <div className="grid gap-4 sm:grid-cols-3">
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <div className="rounded-xl border bg-card p-4">
                       <div className="text-xs text-muted-foreground">Pris</div>
                       <div className="mt-1 text-lg font-semibold">{pris} kr</div>
@@ -246,11 +246,6 @@ export default function LoddPage() {
                       <div className="text-xs text-muted-foreground">Salg</div>
                       <div className="mt-1 text-lg font-semibold">{countdown?.days ?? 0}</div>
                       <div className="text-xs text-muted-foreground">dager igjen</div>
-                    </div>
-                    <div className="rounded-xl border bg-card p-4">
-                      <div className="text-xs text-muted-foreground">Solgt</div>
-                      <div className="mt-1 text-lg font-semibold">{state.solgt}</div>
-                      <div className="text-xs text-muted-foreground">lodd</div>
                     </div>
                   </div>
 
