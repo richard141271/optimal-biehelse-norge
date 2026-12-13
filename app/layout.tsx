@@ -98,24 +98,60 @@ export default function RootLayout({
 
           <div className="flex flex-1 flex-col">{children}</div>
 
-          <footer className="border-t">
-            <div className="mx-auto grid max-w-6xl gap-3 px-4 py-10 text-sm text-muted-foreground sm:grid-cols-3 sm:items-center">
-              <div>© {year} Optimal Biehelse Norge (OBNO)</div>
-              <div>
-                Org.nr: <span className="font-medium text-foreground">937 528 191</span>
+          <footer className="border-t bg-card">
+            <div className="mx-auto max-w-7xl px-4 py-12">
+              <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="space-y-3">
+                  <Link href="/" className="flex items-center gap-2">
+                    <Image src="/logo.png" alt="OBNO" width={40} height={40} className="h-9 w-9" />
+                    <span className="font-bold">Optimal Biehelse Norge</span>
+                  </Link>
+                  <p className="text-sm text-muted-foreground">
+                    En frivillig organisasjon som jobber for robuste bifolk, tryggere
+                    økosystemer og mer kunnskap om bier, humler og pollinatorer.
+                  </p>
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-semibold text-foreground">Navigasjon</h3>
+                  <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+                    <li><Link href="/biehelse" className="hover:text-foreground">Biehelse</Link></li>
+                    <li><Link href="/mat-og-miljo" className="hover:text-foreground">Prosjekter</Link></li>
+                    <li><Link href="/om-oss" className="hover:text-foreground">Om oss</Link></li>
+                    <li><Link href="/lodd" className="hover:text-foreground">Lotteri</Link></li>
+                  </ul>
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-semibold text-foreground">Medlemskap</h3>
+                  <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+                    <li><Link href="/bli-medlem" className="hover:text-foreground">Bli medlem</Link></li>
+                    <li><Link href="/min-side" className="hover:text-foreground">Min side</Link></li>
+                    <li><Link href="/butikker-med-bie-eske" className="hover:text-foreground">Butikker med bie-eske</Link></li>
+                  </ul>
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-semibold text-foreground">Kontakt</h3>
+                  <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+                    <li>
+                      E-post:{" "}
+                      <a href="mailto:post@obno.no" className="underline underline-offset-4 hover:text-foreground">
+                        post@obno.no
+                      </a>
+                    </li>
+                    <li>Org.nr: <span className="font-medium text-foreground">937 528 191</span></li>
+                    <li>Konto: <span className="font-medium text-foreground">3626 75 74418</span></li>
+                  </ul>
+                </div>
               </div>
-              <div>
-                Kontakt:{" "}
-                <a
-                  href="mailto:post@obno.no"
-                  className="underline underline-offset-4 hover:text-foreground"
-                >
-                  post@obno.no
-                </a>
-              </div>
-              <div className="sm:col-span-3">
-                Kontonummer:{" "}
-                <span className="font-medium text-foreground">3626 75 74418</span>
+
+              <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t pt-6 text-xs text-muted-foreground sm:flex-row">
+                <div>© {year} Optimal Biehelse Norge (OBNO)</div>
+                <div className="flex items-center gap-4">
+                  <Link href="/om-oss" className="hover:text-foreground">Personvern</Link>
+                  <a href="https://w2.brreg.no/enhet/sok/detalj.jsp?orgnr=937528191" target="_blank" rel="noreferrer" className="hover:text-foreground">Brønnøysund</a>
+                </div>
               </div>
             </div>
           </footer>
