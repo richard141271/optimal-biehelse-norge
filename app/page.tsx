@@ -71,62 +71,140 @@ export default function Home() {
   return (
     <main className="flex-1">
       {/* ===== HERO ===== */}
-      <section className="relative overflow-hidden min-h-[720px] sm:min-h-[760px]">
-        {/* Base background: Fredriksten fortress in golden light */}
-        <div className="absolute inset-0">
+      <section className="relative overflow-hidden">
+        {/* ==================== MOBILE LAYOUT (below lg) ==================== */}
+        {/* Pollen-Pål banner at top */}
+        <div className="relative lg:hidden">
           <Image
-            src="/fredriksten.jpg"
-            alt="Fredriksten festning i gyllent sollys"
-            fill
+            src="/pollen-pal-tommel.jpg"
+            alt="Pollen-Pål – OBNOs maskot"
+            width={800}
+            height={520}
             priority
-            sizes="100vw"
-            className="object-cover object-center"
+            className="w-full object-cover object-top"
           />
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#0d1f12]/40 to-[#0d1f12]" />
         </div>
 
-        {/* Pollen-Pål on the right, blended into the landscape */}
-        <div className="absolute inset-y-0 right-0 w-[62%] sm:w-[55%] lg:w-[52%]">
-          <div className="relative h-full w-full">
-            <Image
-              src="/pollen-pal-tommel.jpg"
-              alt="Pollen-Pål – OBNOs maskot"
-              fill
-              priority
-              sizes="(max-width: 768px) 62vw, 52vw"
-              className="object-cover object-left-top obno-mask-blend-left"
-            />
-          </div>
-        </div>
-
-        {/* Dark gradient overlay for text readability */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#0d1f12]/92 via-[#0d1f12]/55 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0d1f12]/70 via-transparent to-[#0d1f12]/30" />
-
-        {/* Warm golden glow accent */}
-        <div className="absolute right-1/4 top-1/3 h-[400px] w-[400px] rounded-full bg-[#F5B400]/15 blur-3xl" />
-
-        {/* Content */}
-        <div className="relative mx-auto max-w-7xl px-4 pt-10 pb-16 sm:pt-16 sm:pb-20">
-          <div className="grid lg:grid-cols-2 gap-8 min-h-[600px] sm:min-h-[640px] items-center">
-            <div className="space-y-6 sm:space-y-7 max-w-xl">
+        {/* Dark content area on mobile */}
+        <div className="lg:hidden bg-[#0d1f12]">
+          <div className="mx-auto max-w-7xl px-4 pt-8 pb-12">
+            <div className="space-y-6 max-w-xl">
               <div className="obno-animate-fade-up inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/30 px-4 py-1.5 text-xs font-medium text-[#FFE9A8] backdrop-blur">
                 <span className="text-[#F5B400]">🌿</span>
                 Biehelse • Pollinatorer • Naturmangfold
               </div>
 
-              <h1 className="obno-animate-fade-up text-5xl font-black leading-[1.02] tracking-tight text-white sm:text-6xl lg:text-7xl">
+              <h1 className="obno-animate-fade-up text-4xl font-black leading-[1.05] tracking-tight text-white sm:text-5xl">
                 Bedre biehelse.
                 <br />
                 <span className="text-[#F5B400]">Sterkere natur.</span>
               </h1>
 
-              <p className="obno-animate-fade-up max-w-lg text-base leading-relaxed text-white/85 sm:text-lg">
+              <p className="obno-animate-fade-up text-base leading-relaxed text-white/85">
                 Optimal Biehelse Norge (OBNO) er en frivillig organisasjon som jobber
                 for robuste bifolk, tryggere økosystemer og mer kunnskap i hele landet.
                 Sammen skaper vi et bedre miljø for bier, humler og alle pollinatorer.
               </p>
 
-              <div className="obno-animate-fade-up flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="obno-animate-fade-up flex flex-col gap-3">
+                <Link
+                  href="/bli-medlem"
+                  className="group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#F5B400] px-7 text-sm font-bold text-[#1a2e1a] shadow-lg shadow-[#F5B400]/30 transition-all hover:bg-[#FFD93D] hover:-translate-y-0.5"
+                >
+                  <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.4H22l-6 4.6 2.3 7.4L12 17l-6.3 4.4L8 14l-6-4.6h7.6z"/></svg>
+                  Bli medlem / støtt oss
+                </Link>
+                <Link
+                  href="/biehelse"
+                  className="group inline-flex h-12 items-center justify-center gap-2 rounded-full border-2 border-white/30 bg-white/10 px-7 text-sm font-semibold text-white backdrop-blur transition-all hover:bg-white/20"
+                >
+                  <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                  Lær om biehelse
+                </Link>
+              </div>
+            </div>
+
+            {/* Glass cards - 2 columns on mobile */}
+            <div className="mt-10 grid grid-cols-2 gap-3">
+              {profileCards.map((card, i) => (
+                <Reveal key={card.title} delay={i * 80}>
+                  <Link
+                    href={card.href}
+                    className="group flex h-full items-center gap-3 rounded-2xl obno-glass-card p-3.5 transition-all hover:border-[#F5B400]/50"
+                  >
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10">
+                      <span className="scale-75">{card.icon}</span>
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-bold text-white">{card.title}</h3>
+                      <p className="truncate text-[11px] text-white/60">{card.desc}</p>
+                    </div>
+                  </Link>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* ==================== DESKTOP LAYOUT (lg and up) ==================== */}
+        <div className="hidden lg:block absolute inset-0">
+          {/* Base background: Fredriksten fortress in golden light */}
+          <div className="absolute inset-0">
+            <Image
+              src="/fredriksten.jpg"
+              alt="Fredriksten festning i gyllent sollys"
+              fill
+              priority
+              sizes="100vw"
+              className="object-cover object-center"
+            />
+          </div>
+
+          {/* Pollen-Pål on the right, blended into the landscape */}
+          <div className="absolute inset-y-0 right-0 w-[52%]">
+            <div className="relative h-full w-full">
+              <Image
+                src="/pollen-pal-tommel.jpg"
+                alt="Pollen-Pål – OBNOs maskot"
+                fill
+                priority
+                sizes="52vw"
+                className="object-cover object-left-top obno-mask-blend-left"
+              />
+            </div>
+          </div>
+
+          {/* Dark gradient overlay for text readability */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0d1f12]/92 via-[#0d1f12]/55 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0d1f12]/70 via-transparent to-[#0d1f12]/30" />
+
+          {/* Warm golden glow accent */}
+          <div className="absolute right-1/4 top-1/3 h-[400px] w-[400px] rounded-full bg-[#F5B400]/15 blur-3xl" />
+        </div>
+
+        {/* Desktop content */}
+        <div className="hidden lg:block relative mx-auto max-w-7xl px-4 pt-10 pb-16 min-h-[720px]">
+          <div className="grid lg:grid-cols-2 gap-8 min-h-[600px] items-center">
+            <div className="space-y-7 max-w-xl">
+              <div className="obno-animate-fade-up inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/30 px-4 py-1.5 text-xs font-medium text-[#FFE9A8] backdrop-blur">
+                <span className="text-[#F5B400]">🌿</span>
+                Biehelse • Pollinatorer • Naturmangfold
+              </div>
+
+              <h1 className="obno-animate-fade-up text-6xl font-black leading-[1.02] tracking-tight text-white lg:text-7xl">
+                Bedre biehelse.
+                <br />
+                <span className="text-[#F5B400]">Sterkere natur.</span>
+              </h1>
+
+              <p className="obno-animate-fade-up max-w-lg text-lg leading-relaxed text-white/85">
+                Optimal Biehelse Norge (OBNO) er en frivillig organisasjon som jobber
+                for robuste bifolk, tryggere økosystemer og mer kunnskap i hele landet.
+                Sammen skaper vi et bedre miljø for bier, humler og alle pollinatorer.
+              </p>
+
+              <div className="obno-animate-fade-up flex gap-3 items-center">
                 <Link
                   href="/bli-medlem"
                   className="group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#F5B400] px-7 text-sm font-bold text-[#1a2e1a] shadow-lg shadow-[#F5B400]/30 transition-all hover:bg-[#FFD93D] hover:shadow-[#F5B400]/50 hover:-translate-y-0.5"
@@ -144,11 +222,11 @@ export default function Home() {
                 </Link>
               </div>
             </div>
-            <div className="hidden lg:block" />
+            <div />
           </div>
 
           {/* Glass cards at the bottom */}
-          <div className="mt-10 sm:mt-14 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-14 grid gap-3 lg:grid-cols-4">
             {profileCards.map((card, i) => (
               <Reveal key={card.title} delay={i * 80}>
                 <Link
@@ -168,8 +246,8 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Honeycomb curve divider */}
-        <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-[var(--background)] to-transparent pointer-events-none" />
+        {/* Honeycomb curve divider (desktop only) */}
+        <div className="hidden lg:block absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-[var(--background)] to-transparent pointer-events-none" />
       </section>
 
       {/* ===== PROSJEKT ===== */}
