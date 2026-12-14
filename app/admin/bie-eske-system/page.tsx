@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { canTransferMainWarehouse } from "@/lib/roller";
+import { WarehouseSelect, type SelectOption } from "./_components/warehouse-select";
 
 type Lager = {
   id: string;
@@ -967,6 +968,60 @@ export default function BieEskeSystemPage() {
     );
   }, [api]);
 
+  // Options for "Flytt varer" – gruppert etter type (main/person/location)
+  const transferOptions = useMemo<SelectOption[]>(() => {
+    if (api.type !== "ready") return [];
+    return api.lagre
+      .filter((l) => l.active !== false)
+      .map((l) => {
+        const kind = String(l.kind ?? "").trim() || "location";
+        return {
+          id: String(l.id ?? ""),
+          name: String(l.name ?? "Ukjent"),
+          subtitle: balancesText(l),
+          group: kind,
+        };
+      })
+      .filter((o) => Boolean(o.id));
+  }, [api, balancesText]);
+
+  // Options for "Utsetting" – bare medlemmer (personlager)
+  const personOptions = useMemo<SelectOption[]>(() => {
+    return memberOptions.map((m) => {
+      const b = m.balances ?? {};
+      const boxes = Number(b["bie_eske"] ?? 0);
+      const glasses = Number(b["glass"] ?? 0);
+      const role = String(m.role ?? "").trim();
+      return {
+        id: String(m.lagerId),
+        name: String(m.navn ?? m.epost ?? "Ukjent"),
+        subtitle: `${role ? `${role} · ` : ""}${Number.isFinite(boxes) ? boxes : 0} esker · ${Number.isFinite(glasses) ? glasses : 0} glass`,
+        group: "person",
+      };
+    });
+  }, [memberOptions]);
+
+  // Options for "Lager/person (utfører)" i kontroll – main + person (ingen lokasjoner)
+  const controlFromOptions = useMemo<SelectOption[]>(() => {
+    if (api.type !== "ready") return [];
+    return api.lagre
+      .filter(
+        (l) =>
+          l.active !== false &&
+          String(l.kind ?? "") !== "location" &&
+          (canPickMainWarehouse ||
+            String(l.kind ?? "") !== "main" ||
+            l.id === controlFromLagerId),
+      )
+      .map((l) => ({
+        id: String(l.id ?? ""),
+        name: String(l.name ?? "Ukjent"),
+        subtitle: balancesText(l),
+        group: String(l.kind ?? "").trim() || "person",
+      }))
+      .filter((o) => Boolean(o.id));
+  }, [api, canPickMainWarehouse, controlFromLagerId, balancesText]);
+
   const lagerNameById = useMemo(() => {
     const m = new Map<string, string>();
     if (api.type !== "ready") return m;
@@ -1324,37 +1379,25 @@ export default function BieEskeSystemPage() {
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <div>
                     <Label>Fra</Label>
-                    <select
-                      className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
-                      value={transferFrom}
-                      onChange={(e) => onChangeTransferFrom(e.target.value)}
-                    >
-                      <option value="" disabled>
-                        Velg…
-                      </option>
-                      {api.lagre.map((l) => (
-                        <option key={l.id} value={l.id}>
-                          {String(l.name ?? "")} ({balancesText(l)})
-                        </option>
-                      ))}
-                    </select>
+                    <div className="mt-2">
+                      <WarehouseSelect
+                        value={transferFrom}
+                        onChange={onChangeTransferFrom}
+                        options={transferOptions}
+                        placeholder="Velg fra-lager…"
+                      />
+                    </div>
                   </div>
                   <div>
                     <Label>Til</Label>
-                    <select
-                      className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
-                      value={transferTo}
-                      onChange={(e) => setTransferTo(e.target.value)}
-                    >
-                      <option value="" disabled>
-                        Velg…
-                      </option>
-                      {api.lagre.map((l) => (
-                        <option key={l.id} value={l.id}>
-                          {String(l.name ?? "")} ({balancesText(l)})
-                        </option>
-                      ))}
-                    </select>
+                    <div className="mt-2">
+                      <WarehouseSelect
+                        value={transferTo}
+                        onChange={setTransferTo}
+                        options={transferOptions}
+                        placeholder="Velg til-lager…"
+                      />
+                    </div>
                   </div>
                 </div>
                 <div className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -1421,32 +1464,14 @@ export default function BieEskeSystemPage() {
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <div>
                     <Label>Personlager</Label>
-                    <select
-                      className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
-                      value={deployFromPerson}
-                      onChange={(e) => setDeployFromPerson(e.target.value)}
-                    >
-                      <option value="" disabled>
-                        Velg…
-                      </option>
-                      {memberOptions.map((m) => {
-                        const b = m.balances ?? {};
-                        const boxes = Number(b["bie_eske"] ?? 0);
-                        const glasses = Number(b["glass"] ?? 0);
-                        const labelName = String(
-                          m.navn ?? m.epost ?? "",
-                        ).trim();
-                        const role = String(m.role ?? "").trim();
-                        return (
-                          <option key={m.lagerId} value={m.lagerId}>
-                            {labelName || "Ukjent"}
-                            {role ? ` (${role})` : ""} ·{" "}
-                            {Number.isFinite(boxes) ? boxes : 0} esker ·{" "}
-                            {Number.isFinite(glasses) ? glasses : 0} glass
-                          </option>
-                        );
-                      })}
-                    </select>
+                    <div className="mt-2">
+                      <WarehouseSelect
+                        value={deployFromPerson}
+                        onChange={setDeployFromPerson}
+                        options={personOptions}
+                        placeholder="Søk etter medlem…"
+                      />
+                    </div>
                   </div>
                   <div>
                     <Label>Type sted</Label>
@@ -2095,28 +2120,14 @@ export default function BieEskeSystemPage() {
                         </div>
                         <div>
                           <Label>Lager/person (utfører)</Label>
-                          <select
-                            className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
-                            value={controlFromLagerId}
-                            onChange={(e) =>
-                              setControlFromLagerId(e.target.value)
-                            }
-                          >
-                            <option value="">Velg…</option>
-                            {api.lagre
-                              .filter(
-                                (l) =>
-                                  String(l.kind ?? "") !== "location" &&
-                                  (canPickMainWarehouse ||
-                                    String(l.kind ?? "") !== "main" ||
-                                    l.id === controlFromLagerId),
-                              )
-                              .map((l) => (
-                                <option key={l.id} value={l.id}>
-                                  {String(l.name ?? "")} ({balancesText(l)})
-                                </option>
-                              ))}
-                          </select>
+                          <div className="mt-2">
+                            <WarehouseSelect
+                              value={controlFromLagerId}
+                              onChange={setControlFromLagerId}
+                              options={controlFromOptions}
+                              placeholder="Søk etter lager eller person…"
+                            />
+                          </div>
                           <div className="mt-1 text-xs text-muted-foreground">
                             Standard er ditt lager:{" "}
                             {currentUserControlLagerName || "ikke funnet"}.
@@ -2590,28 +2601,14 @@ export default function BieEskeSystemPage() {
                         <Label className="font-medium">
                           🧑 Lager/person som utfører
                         </Label>
-                        <select
-                          className="mt-2 h-12 w-full rounded-md border bg-background px-3 text-base"
-                          value={controlFromLagerId}
-                          onChange={(e) =>
-                            setControlFromLagerId(e.target.value)
-                          }
-                        >
-                          <option value="">Velg…</option>
-                          {api.lagre
-                            .filter(
-                              (l) =>
-                                String(l.kind ?? "") !== "location" &&
-                                (canPickMainWarehouse ||
-                                  String(l.kind ?? "") !== "main" ||
-                                  l.id === controlFromLagerId),
-                            )
-                            .map((l) => (
-                              <option key={l.id} value={l.id}>
-                                {String(l.name ?? "")} ({balancesText(l)})
-                              </option>
-                            ))}
-                        </select>
+                        <div className="mt-2">
+                          <WarehouseSelect
+                            value={controlFromLagerId}
+                            onChange={setControlFromLagerId}
+                            options={controlFromOptions}
+                            placeholder="Søk etter lager eller person…"
+                          />
+                        </div>
                         <div className="mt-1 text-xs text-muted-foreground">
                           Standard er ditt lager:{" "}
                           {currentUserControlLagerName || "ikke funnet"}.
