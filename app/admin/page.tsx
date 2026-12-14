@@ -1,15 +1,19 @@
 "use client"
 
 import Link from "next/link"
+import { InstallApp } from "@/components/pwa/install-app"
 
 export default function AdminHomePage() {
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Oversikt</h1>
-        <p className="text-muted-foreground">
-          Administrer medlemsregister, prosjekter, regnskap, loddsalg og skrapelodd.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Oversikt</h1>
+          <p className="text-muted-foreground">
+            Administrer medlemsregister, prosjekter, regnskap, loddsalg og skrapelodd.
+          </p>
+        </div>
+        <InstallApp />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">

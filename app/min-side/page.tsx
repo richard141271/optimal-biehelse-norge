@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { VervekampanjeCard } from "@/components/min-side/vervekampanje-card"
+import { InstallApp } from "@/components/pwa/install-app"
 
 type Medlem = {
   created_at?: string
@@ -409,7 +410,8 @@ export default function MinSidePage() {
             Oversikt over medlemskapet ditt og medlemskort.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <InstallApp />
           <Button variant="outline" onClick={() => router.push("/min-side/sponset-premie")}>
             Sponset premie
           </Button>
