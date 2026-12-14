@@ -598,6 +598,26 @@ export default function BieEskeSystemPage() {
     [busy, currentUserControlLagerId, requestGps],
   );
 
+  // Åpne kontroll direkte via URL: ?kontroll=<locationId>
+  useEffect(() => {
+    if (api.type !== "ready") return;
+    const params = new URLSearchParams(window.location.search);
+    const kontrollId = params.get("kontroll");
+    if (!kontrollId) return;
+    const exists = api.lagre.some(
+      (l) => String(l.id) === String(kontrollId).trim(),
+    );
+    if (!exists) return;
+    setTimeout(() => {
+      setControlModalLocationId(kontrollId);
+      openLocation(kontrollId);
+    }, 0);
+    // Fjern param fra URL uten å relaste
+    params.delete("kontroll");
+    const newUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ""}`;
+    window.history.replaceState({}, "", newUrl);
+  }, [api, openLocation]);
+
   const postForm = useCallback(async (fd: FormData) => {
     const res = await fetch("/api/admin/bie-eske-system", {
       method: "POST",
@@ -1128,6 +1148,62 @@ export default function BieEskeSystemPage() {
             })()}
           </div>
         ) : null}
+
+        {/* Hurtigknapper for mobil */}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => router.push("/admin/bie-eske-system/kontroll")}
+            disabled={busy}
+            className="group flex items-center justify-between gap-4 rounded-2xl bg-gradient-to-br from-green-600 to-green-700 p-5 text-left text-white shadow-lg shadow-green-600/20 transition-all hover:from-green-500 hover:to-green-600 hover:-translate-y-0.5 disabled:opacity-50"
+          >
+            <div>
+              <div className="text-lg font-bold">📋 Kontroll</div>
+              <div className="text-sm text-white/80">
+                Finn lokasjon med GPS og utfør kontroll
+              </div>
+            </div>
+            <svg
+              className="h-8 w-8 shrink-0 transition-transform group-hover:translate-x-1"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path
+                d="M5 12h14M12 5l7 7-7 7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onClick={() => router.push("/admin/bie-eske-system/gi-tilgang")}
+            disabled={busy}
+            className="group flex items-center justify-between gap-4 rounded-2xl bg-gradient-to-br from-[#F5B400] to-[#D98E00] p-5 text-left text-[#1a2e1a] shadow-lg shadow-[#F5B400]/30 transition-all hover:from-[#FFD93D] hover:to-[#E8A800] hover:-translate-y-0.5 disabled:opacity-50"
+          >
+            <div>
+              <div className="text-lg font-bold">🤝 Gi medlem tilgang</div>
+              <div className="text-sm text-[#1a2e1a]/80">
+                Gi rolle og flytt 5 esker fra hovedlager
+              </div>
+            </div>
+            <svg
+              className="h-8 w-8 shrink-0 transition-transform group-hover:translate-x-1"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path
+                d="M5 12h14M12 5l7 7-7 7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="rounded-xl border bg-card p-5">
