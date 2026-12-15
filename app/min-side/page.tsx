@@ -93,7 +93,8 @@ export default function MinSidePage() {
   const router = useRouter()
   const supabase = useMemo(() => createSupabaseBrowserClient(), [])
   const [state, setState] = useState<State>({ type: "loading" })
-  const [isAdmin, setIsAdmin] = useState(false)
+  const [isAdminPanel, setIsAdminPanel] = useState(false)
+  const [hasBieEske, setHasBieEske] = useState(false)
   const [prosjekterState, setProsjekterState] = useState<ProsjekterState>({
     type: "loading",
   })
@@ -170,10 +171,22 @@ export default function MinSidePage() {
       try {
         const roleRes = await fetch(`/api/admin/me?ts=${Date.now()}`, { cache: "no-store" })
         if (cancelled) return
-        const roleData = (await roleRes.json()) as { ok?: boolean }
-        setIsAdmin(!!roleData.ok)
+        const roleData = (await roleRes.json()) as {
+          ok?: boolean
+          role?: string
+          permissions?: Record<string, boolean>
+        }
+        const perms = roleData.permissions ?? {}
+        // Bare virkelige admin-roller (medlemmer/regnskap/prosjekter) ser Adminpanel
+        const hasRealAdmin = Boolean(
+          perms.view_members || perms.manage_finance || perms.manage_projects || perms.manage_lottery,
+        )
+        setIsAdminPanel(hasRealAdmin)
+        // Birøkter og admin med manage_bie_eske ser Honningeske
+        setHasBieEske(Boolean(perms.manage_bie_eske))
       } catch {
-        setIsAdmin(false)
+        setIsAdminPanel(false)
+        setHasBieEske(false)
       }
     })()
     return () => {
@@ -418,7 +431,16 @@ export default function MinSidePage() {
           <Button variant="outline" onClick={() => router.push("/")}>
             Til forsiden
           </Button>
-          {isAdmin ? (
+          {hasBieEske ? (
+            <Button
+              variant="outline"
+              onClick={() => router.push("/honningeske")}
+              className="border-[#F5B400] text-[#8a6d00] hover:bg-[#FFF8E1]"
+            >
+              🍯 Honningeske
+            </Button>
+          ) : null}
+          {isAdminPanel ? (
             <Button variant="outline" onClick={() => router.push("/admin")}>
               Adminpanel
             </Button>
@@ -589,7 +611,7 @@ export default function MinSidePage() {
                   <dt className="text-muted-foreground">Medlemskap</dt>
                   <dd className="text-right">
                     <div>{typeLabel}</div>
-                    {isAdmin ? (
+                    {isAdminPanel ? (
                       <div className="text-xs text-muted-foreground">Administrator</div>
                     ) : null}
                   </dd>

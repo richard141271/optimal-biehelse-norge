@@ -139,6 +139,26 @@ function toNumber(v: unknown) {
   return Number.isFinite(n) ? n : null;
 }
 
+// Finn medlemmets eget personlager-ID basert på bruker-ID og e-post
+async function getOwnPersonLagerId(
+  admin: AdminClient,
+  userId: string | null,
+  email: string,
+): Promise<string> {
+  const candidates: string[] = [];
+  if (userId) candidates.push(`person|user:${userId}`);
+  if (email) candidates.push(`person|email:${email.trim().toLowerCase()}`);
+  if (!candidates.length) return "";
+  const { data, error } = await admin
+    .from("lek_v2_lager")
+    .select("id, dedupe_key")
+    .eq("kind", "person")
+    .in("dedupe_key", candidates)
+    .maybeSingle();
+  if (error || !data) return "";
+  return String((data as { id?: unknown }).id ?? "");
+}
+
 function normalizeText(v: string) {
   return String(v ?? "")
     .trim()
@@ -446,7 +466,7 @@ async function requireAccess() {
     return { ok: false as const, status: 403 as const, feil: "Ingen tilgang." };
   }
 
-  return { ok: true as const, admin, role, email: auth.email };
+  return { ok: true as const, admin, role, email: auth.email, userId: auth.userId };
 }
 
 async function ensureBucket(admin: AdminClient) {
@@ -579,6 +599,23 @@ export async function GET(request: Request) {
         },
         { status: isSchemaError(msg) ? 500 : 400 },
       );
+    }
+    // Birøkter kan kun hente egne lokasjoner
+    if (gate.role === "birokter") {
+      const resp = String(
+        (location as { responsible_lager_id?: unknown } | null)
+          ?.responsible_lager_id ?? "",
+      );
+      const own = await getOwnPersonLagerId(
+        admin,
+        gate.userId,
+        gate.email,
+      );
+      if (resp !== own)
+        return NextResponse.json(
+          { ok: false, feil: "Ingen tilgang." },
+          { status: 403 },
+        );
     }
     const { data: events, error: evErr } = await admin
       .from("lek_v2_lokasjon_hendelser")
@@ -739,6 +776,45 @@ export async function GET(request: Request) {
     })
     .filter((m) => Boolean(m.lagerId));
 
+  // Birøkter skal kun se sine egne data (egent personlager + egne lokasjoner)
+  if (gate.role === "birokter") {
+    const ownLagerId = await getOwnPersonLagerId(
+      admin,
+      gate.userId,
+      gate.email,
+    );
+    const scopedEnriched = (enriched as Array<Record<string, unknown>>).filter(
+      (l) => {
+        const kind = String(l.kind ?? "");
+        const id = String(l.id ?? "");
+        const resp = String(l.responsible_lager_id ?? "");
+        if (kind === "person") return id === ownLagerId;
+        if (kind === "location") return resp === ownLagerId;
+        return false;
+      },
+    );
+    const scopedLocations = scopedEnriched.filter(
+      (l) => String(l.kind ?? "") === "location",
+    );
+    const scopedMembers = members.filter((m) => m.epost === gate.email);
+    return NextResponse.json({
+      ok: true,
+      role: gate.role,
+      email: gate.email,
+      personLagerId: ownLagerId,
+      lagre: scopedEnriched,
+      locations: scopedLocations,
+      totals: {
+        totalLagere: scopedEnriched.length,
+        totalLokasjoner: scopedLocations.filter(
+          (l) => l.active !== false,
+        ).length,
+      },
+      members: scopedMembers,
+      warning,
+    });
+  }
+
   return NextResponse.json({
     ok: true,
     role: gate.role,
@@ -776,6 +852,25 @@ export async function POST(request: Request) {
       { ok: false, feil: "Mangler action." },
       { status: 400 },
     );
+
+  // For birøkter: hent eget personlager-ID for å scope handlinger
+  const isBirokter = gate.role === "birokter";
+  const ownLagerId = isBirokter
+    ? await getOwnPersonLagerId(admin, gate.userId, gate.email)
+    : "";
+
+  // Birøkter har ikke tilgang til disse handlingene
+  if (
+    isBirokter &&
+    ["createMain", "adjust", "transfer", "updateLocation", "deactivateLocation"].includes(
+      action,
+    )
+  ) {
+    return NextResponse.json(
+      { ok: false, feil: "Du har ikke tilgang til denne handlingen." },
+      { status: 403 },
+    );
+  }
 
   const bucketOk = await ensureBucket(admin);
   if (!bucketOk.ok)
@@ -1307,6 +1402,12 @@ export async function POST(request: Request) {
         { ok: false, feil: "Mangler personlager." },
         { status: 400 },
       );
+    // Birøkter kan kun sette ut fra eget personlager
+    if (isBirokter && fromPersonId !== ownLagerId)
+      return NextResponse.json(
+        { ok: false, feil: "Du kan kun sette ut fra ditt eget lager." },
+        { status: 403 },
+      );
     if (!locationName)
       return NextResponse.json(
         { ok: false, feil: "Mangler lokasjon." },
@@ -1622,6 +1723,29 @@ export async function POST(request: Request) {
         { ok: false, feil: "Mangler lokasjon." },
         { status: 400 },
       );
+    // Birøkter kan kun kontrollere egne lokasjoner
+    if (isBirokter) {
+      const { data: locRow } = await admin
+        .from("lek_v2_lager")
+        .select("responsible_lager_id")
+        .eq("id", locationId)
+        .maybeSingle();
+      const resp = String(
+        (locRow as { responsible_lager_id?: unknown } | null)
+          ?.responsible_lager_id ?? "",
+      );
+      if (resp !== ownLagerId)
+        return NextResponse.json(
+          { ok: false, feil: "Du kan kun kontrollere dine egne lokasjoner." },
+          { status: 403 },
+        );
+      // Birøkter kan kun flytte til/fra eget personlager
+      if (fromLagerId && fromLagerId !== ownLagerId)
+        return NextResponse.json(
+          { ok: false, feil: "Du kan kun bruke ditt eget lager." },
+          { status: 403 },
+        );
+    }
     if (glassesLeft == null || glassesLeft < 0)
       return NextResponse.json(
         { ok: false, feil: "Ugyldig glass igjen." },
