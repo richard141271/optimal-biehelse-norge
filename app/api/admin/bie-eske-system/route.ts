@@ -1429,6 +1429,17 @@ export async function POST(request: Request) {
         { status: 400 },
       );
 
+    // Bilde er obligatorisk ved utsetting
+    const rawDeployFiles = form.getAll("images");
+    const deployFiles = rawDeployFiles.filter(
+      (f) => f instanceof File && f.size > 0,
+    ) as File[];
+    if (deployFiles.length === 0)
+      return NextResponse.json(
+        { ok: false, feil: "Du må laste opp minst ett bilde av esken." },
+        { status: 400 },
+      );
+
     const dedupe =
       makeDedupeKey("location", locationName, lat, lng) ||
       makeDedupeKey("location", locationName, null, null);
@@ -1608,11 +1619,7 @@ export async function POST(request: Request) {
           : []),
       ] as unknown as never);
 
-    const rawFiles = form.getAll("images");
-    const files = rawFiles.filter(
-      (f) => f instanceof File && f.size > 0,
-    ) as File[];
-    const images = files.slice(0, 3);
+    const images = deployFiles.slice(0, 3);
     for (const f of images) {
       if (String(f.type || "").startsWith("video/"))
         return NextResponse.json(

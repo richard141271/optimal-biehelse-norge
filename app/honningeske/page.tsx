@@ -7,6 +7,25 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 
+const TYPE_OPTIONS = [
+  "Matvarebutikk",
+  "Bakeri",
+  "Kafé",
+  "Restaurant",
+  "Butikk",
+  "Dagerhotell",
+  "Sykehjem",
+  "Barnehage",
+  "Skole",
+  "Bensinstasjon",
+  "Annet",
+] as const
+
+function mapsDirectionsUrl(lat: number | null | undefined, lng: number | null | undefined) {
+  if (lat == null || lng == null) return null
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(String(lat))},${encodeURIComponent(String(lng))}`
+}
+
 type Lager = {
   id: string
   kind?: string | null
@@ -58,12 +77,12 @@ export default function HonningeskePage() {
   // Deploy-form
   const [depName, setDepName] = useState("")
   const [depType, setDepType] = useState("")
-  const [depAddress, setDepAddress] = useState("")
   const [depBoxes, setDepBoxes] = useState(1)
   const [depGlasses, setDepGlasses] = useState(15)
   const [depComment, setDepComment] = useState("")
   const [depLat, setDepLat] = useState<number | null>(null)
   const [depLng, setDepLng] = useState<number | null>(null)
+  const [depGpsStatus, setDepGpsStatus] = useState<"idle" | "loading" | "ok" | "fail">("idle")
   const [depFiles, setDepFiles] = useState<File[]>([])
   const depFileRef = useRef<HTMLInputElement>(null)
 
@@ -130,14 +149,22 @@ export default function HonningeskePage() {
     (
       setLat: (n: number | null) => void,
       setLng: (n: number | null) => void,
+      setStatus?: (s: "idle" | "loading" | "ok" | "fail") => void,
     ) => {
-      if (!("geolocation" in navigator)) return
+      if (!("geolocation" in navigator)) {
+        setStatus?.("fail")
+        return
+      }
+      setStatus?.("loading")
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           setLat(pos.coords.latitude)
           setLng(pos.coords.longitude)
+          setStatus?.("ok")
         },
-        () => {},
+        () => {
+          setStatus?.("fail")
+        },
         { enableHighAccuracy: true, timeout: 10000 },
       )
     },
@@ -155,7 +182,11 @@ export default function HonningeskePage() {
       return
     }
     if (!depType.trim()) {
-      setMsg("Skriv inn type sted (f.eks. Butikk).")
+      setMsg("Velg type sted.")
+      return
+    }
+    if (depFiles.length === 0) {
+      setMsg("Du må ta et bilde av esken før du kan registrere utsetting.")
       return
     }
 
@@ -167,7 +198,6 @@ export default function HonningeskePage() {
       fd.set("fromPersonId", api.personLagerId)
       fd.set("locationName", depName.trim())
       fd.set("locationType", depType.trim())
-      if (depAddress.trim()) fd.set("address", depAddress.trim())
       fd.set("boxes", String(depBoxes))
       fd.set("glasses", String(depGlasses))
       if (depComment.trim()) fd.set("comment", depComment.trim())
@@ -186,12 +216,12 @@ export default function HonningeskePage() {
         setMsg("Utsetting registrert!")
         setDepName("")
         setDepType("")
-        setDepAddress("")
         setDepBoxes(1)
         setDepGlasses(15)
         setDepComment("")
         setDepLat(null)
         setDepLng(null)
+        setDepGpsStatus("idle")
         setDepFiles([])
         if (depFileRef.current) depFileRef.current.value = ""
         fetchData()
@@ -206,7 +236,6 @@ export default function HonningeskePage() {
     busy,
     depName,
     depType,
-    depAddress,
     depBoxes,
     depGlasses,
     depComment,
@@ -347,32 +376,29 @@ export default function HonningeskePage() {
               Sett ut en ny bie-eske. Eskene trekkes fra ditt lager.
             </p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <div>
+              <div className="sm:col-span-2">
                 <Label>Lokasjon</Label>
                 <Input
                   value={depName}
                   onChange={(e) => setDepName(e.target.value)}
-                  placeholder="F.eks. Rema 1000"
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <Label>Type sted</Label>
-                <Input
-                  value={depType}
-                  onChange={(e) => setDepType(e.target.value)}
-                  placeholder="F.eks. Butikk"
+                  placeholder="F.eks. Rema 1000 Østfoldhallen"
                   className="mt-1"
                 />
               </div>
               <div className="sm:col-span-2">
-                <Label>Adresse (valgfritt)</Label>
-                <Input
-                  value={depAddress}
-                  onChange={(e) => setDepAddress(e.target.value)}
-                  placeholder="F.eks. Halden"
-                  className="mt-1"
-                />
+                <Label>Type sted</Label>
+                <select
+                  value={depType}
+                  onChange={(e) => setDepType(e.target.value)}
+                  className="mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm"
+                >
+                  <option value="">Velg type sted…</option>
+                  {TYPE_OPTIONS.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div>
                 <Label>Esker</Label>
@@ -408,31 +434,73 @@ export default function HonningeskePage() {
                 />
               </div>
             </div>
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => requestGps(setDepLat, setDepLng)}
-              >
-                {depLat != null ? `📍 GPS: ${depLat.toFixed(4)}, ${depLng?.toFixed(4)}` : "📍 Legg til GPS"}
-              </Button>
-              <div className="flex items-center gap-2">
+
+            {/* Bilde (obligatorisk) + GPS */}
+            <div className="mt-4 rounded-xl border border-dashed border-[#174B2C]/40 bg-[#174B2C]/5 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <Label className="text-[#174B2C]">
+                    📸 Bilde av esken <span className="text-red-600">*</span>
+                  </Label>
+                  <div className="mt-1 text-xs text-muted-foreground">
+                    Obligatorisk. Ta bilde av esken på stedet. GPS-posisjonen
+                    hentes automatisk.
+                  </div>
+                </div>
                 <input
                   ref={depFileRef}
                   type="file"
                   accept="image/*"
+                  capture="environment"
                   multiple
-                  onChange={(e) =>
-                    setDepFiles(Array.from(e.target.files ?? []))
-                  }
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files ?? [])
+                    setDepFiles(files)
+                    // Hent GPS automatisk når bilde tas/lastes opp
+                    if (files.length > 0 && depLat == null) {
+                      requestGps(setDepLat, setDepLng, setDepGpsStatus)
+                    }
+                  }}
                   className="text-sm"
                 />
               </div>
+              {depFiles.length > 0 ? (
+                <div className="mt-2 text-xs text-muted-foreground">
+                  {depFiles.length} bilde{depFiles.length > 1 ? "r" : ""} valgt
+                </div>
+              ) : null}
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => requestGps(setDepLat, setDepLng, setDepGpsStatus)}
+                  disabled={depGpsStatus === "loading"}
+                >
+                  {depGpsStatus === "loading"
+                    ? "📍 Henter GPS…"
+                    : depLat != null
+                      ? `📍 GPS: ${depLat.toFixed(4)}, ${depLng?.toFixed(4)}`
+                      : depGpsStatus === "fail"
+                        ? "📍 GPS feilet – prøv igjen"
+                        : "📍 Hent GPS"}
+                </Button>
+                {depLat != null ? (
+                  <span className="text-xs text-green-700">
+                    GPS-posisjon lagret.
+                  </span>
+                ) : depGpsStatus === "fail" ? (
+                  <span className="text-xs text-amber-700">
+                    Kunne ikke hente GPS. Trykk &ldquo;Hent GPS&rdquo; for å prøve igjen.
+                  </span>
+                ) : null}
+              </div>
             </div>
+
             <div className="mt-4">
               <Button
                 onClick={handleDeploy}
-                disabled={busy || !depName.trim() || !depType.trim()}
+                disabled={busy || !depName.trim() || !depType.trim() || depFiles.length === 0}
                 className="w-full bg-[#174B2C] hover:bg-[#0d2818] text-white"
               >
                 {busy ? "Registrerer…" : "📍 Registrer utsetting"}
@@ -464,6 +532,7 @@ export default function HonningeskePage() {
                     0,
                     Math.trunc(Number(b["glass"] ?? 0)),
                   )
+                  const dirUrl = mapsDirectionsUrl(loc.lat, loc.lng)
                   return (
                     <div
                       key={loc.id}
@@ -479,7 +548,16 @@ export default function HonningeskePage() {
                               "Ukjent type"}{" "}
                             · {boxes} esker · {glass} glass
                           </div>
-                          {loc.address ? (
+                          {dirUrl ? (
+                            <a
+                              href={dirUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-[#174B2C] hover:underline"
+                            >
+                              🧭 Veivisning til esken
+                            </a>
+                          ) : loc.address ? (
                             <div className="mt-1 text-xs text-muted-foreground">
                               {String(loc.address).trim()}
                             </div>
@@ -531,6 +609,16 @@ export default function HonningeskePage() {
                 <div className="text-sm text-white/80">
                   {String(controlLoc.location_type ?? "").trim() || "Ukjent type"}
                 </div>
+                {mapsDirectionsUrl(controlLoc.lat, controlLoc.lng) ? (
+                  <a
+                    href={mapsDirectionsUrl(controlLoc.lat, controlLoc.lng) ?? "#"}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-white underline"
+                  >
+                    🧭 Veivisning til esken
+                  </a>
+                ) : null}
               </div>
               <button
                 type="button"
@@ -606,10 +694,15 @@ export default function HonningeskePage() {
                   ref={ctrlFileRef}
                   type="file"
                   accept="image/*"
+                  capture="environment"
                   multiple
-                  onChange={(e) =>
-                    setCtrlFiles(Array.from(e.target.files ?? []))
-                  }
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files ?? [])
+                    setCtrlFiles(files)
+                    if (files.length > 0 && ctrlLat == null) {
+                      requestGps(setCtrlLat, setCtrlLng)
+                    }
+                  }}
                   className="text-sm"
                 />
               </div>
